@@ -1,0 +1,27 @@
+# Gitleaks policy for pokoin-test. See docs/SECRETS.md.
+#
+# The Cloudflare credentials of the media upload live in ~/.config/pokoin/cloudflare.env and in the
+# runtime environment that reads them, never in this repository. Every entry below suppresses a string
+# that is public by construction or a test fixture.
+#
+# gitleaks matches `paths` and `regexes` of one allowlist entry with OR, so
+# adding `regexes` to an entry that already has `paths` does not narrow it: a
+# `paths` entry suppresses every rule over the whole file. Therefore `paths` is
+# used only for data/asset files that cannot hold a credential at all, and code
+# findings are suppressed by `regexTarget = "line"` entries anchored on the
+# surrounding identifier — a real secret elsewhere in the same file (or on a
+# line that does not name that identifier) is still reported.
+
+[extend]
+useDefault = true
+
+# The object keys of the public test-media bucket, the record scripts/media-manifest.mjs writes and
+# the site reads: 5624 rows, of which the generic rule reads 1970 key names such as
+# `figure-masks-whole/v3.webp` as high-entropy strings. Data file, not a credential store. The pattern
+# is anchored on the end only, as every entry here is: gitleaks matches `paths` against the reported
+# path of the finding, which is relative to the scan root for a directory scan but absolute for the
+# `--no-git -s` export that scripts/ci-secret-scan.sh step b builds, so a leading `^` would suppress
+# nothing there and leave the gate red on every run.
+[[allowlists]]
+description = "public object keys of the test-media bucket manifest"
+paths = ['''media-manifest\.json$''']
